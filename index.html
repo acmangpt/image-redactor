@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f7f7fb">
+  <title>Image Redactor</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/editor.js" defer></script>
+</head>
+<body>
+  <header class="top">
+    <div class="brand"><span class="brand-mark" aria-hidden="true">◈</span> Image Redactor</div>
+    <nav class="downloads" aria-label="Downloads">
+      <a href="/download-extension">Chrome / Edge extension ↓</a>
+      <a href="/download-firefox">Firefox extension ↓</a>
+      <a href="/download-source">Download app source ↓</a>
+    </nav>
+  </header>
+  <main>
+    <div class="intro">
+      <h1>Redact an image</h1>
+      <p>Hide sensitive details before sharing an image with an LLM.</p>
+    </div>
+    <div class="workspace">
+      <section class="editor" aria-label="Image editor">
+        <div class="editor-head">
+          <h2>Image preview</h2>
+          <button id="replace" class="quiet" hidden>Replace image</button>
+        </div>
+        <div id="stage" class="stage">
+          <div id="empty" class="empty">
+            <div class="upload-icon" aria-hidden="true">↑</div>
+            <h3>Drop or paste an image</h3>
+            <p>PNG, JPEG or WebP</p>
+            <div class="import-actions">
+              <button id="browse" class="primary">Choose image</button>
+              <button id="paste">Paste image</button>
+            </div>
+            <button id="sample" class="quiet sample">Try a sample image</button>
+          </div>
+          <canvas id="canvas" hidden aria-label="Image preview. Drag to mark a redaction."></canvas>
+        </div>
+        <div class="editor-footer"><span id="details">Original resolution preserved on export</span><span id="count"></span></div>
+      </section>
+      <aside class="controls" aria-label="Redaction tools">
+        <section>
+          <h2>Redaction tools</h2>
+          <p>Scan for text inside outlined form fields. Drag on the image to mark anything the scan misses.</p>
+          <label class="phrase-label" for="phrases">Additional text to redact</label>
+          <textarea id="phrases" rows="2" maxlength="1000" aria-describedby="phrase-help"></textarea>
+          <p id="phrase-help">Enter one word or phrase per line.</p>
+          <button id="detect" class="tool" disabled>Redact form text</button>
+          <fieldset>
+            <legend>New region style</legend>
+            <label><input type="radio" name="style" value="solid" checked> Solid mask</label>
+            <label><input type="radio" name="style" value="blur"> Blur</label>
+          </fieldset>
+          <p id="style-help">Solid masks replace the covered pixels.</p>
+          <div class="edit-actions">
+            <button id="undo" disabled>Undo</button>
+            <button id="clear" disabled>Clear all</button>
+          </div>
+          <button id="cover" class="quiet cover" disabled>Mask entire image</button>
+        </section>
+        <section class="export">
+          <h2>Export</h2>
+          <p>Review the preview before downloading a flattened PNG.</p>
+          <button id="download" class="primary" disabled>Download redacted PNG</button>
+        </section>
+      </aside>
+    </div>
+    <p id="status" class="status" role="status"></p>
+    <p class="privacy" id="privacy">Run the app on your own computer to process private images locally.</p>
+    <input id="file" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+  </main>
+</body>
+</html>

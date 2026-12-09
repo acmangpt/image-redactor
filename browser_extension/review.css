@@ -1,0 +1,4 @@
+#empty, #replace { display: none !important; }
+#approve, #use-original { margin-bottom: 8px; }
+#review-details { margin-bottom: 24px; }
+.close-redactor { margin: 0 0 8px; }
