@@ -4,7 +4,7 @@ Image Redactor masks or blurs sensitive details before you share an image with a
 
 ## Build and install the browser extension
 
-Download the ready-to-install ZIP from [GitHub Releases](https://github.com/acmangpt/image-redactor/releases/latest). To build it yourself, use Python 3.9 or newer and run this from the repository root:
+Download the ready-to-install ZIP from [GitHub](https://raw.githubusercontent.com/acmangpt/image-redactor/downloads/image-redactor-extension.zip). To build it yourself, use Python 3.9 or newer and run this from the repository root:
 
 ```sh
 python app.py --build-extensions dist
