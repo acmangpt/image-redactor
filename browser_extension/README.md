@@ -12,7 +12,7 @@ The downloads permission lets the review window wait for the browser to accept a
 
 ## Use it
 
-Enable **Close Redactor** to close the review window when the last image is sent with **Use redacted PNG**, or when a redacted PNG download starts. The preference is saved in the browser profile. Closing after a download cancels any pending paste or upload, including the rest of a multi-image selection.
+Enable **Close Redactor** to close the review window when the last image is sent with **Use redacted PNG** or **Use original image**, or when a redacted PNG download starts. The preference is saved in the browser profile. Closing after a download cancels any pending paste or upload, including the rest of a multi-image selection.
 
 Paste a PNG, JPEG or WebP, or select one in a standard file input. Mask the sensitive details in the review window and choose **Use redacted PNG**. Choose **Use original image** to pass one image through with its original file data, including any metadata. You can decide separately for each image in a multiple-file selection. Canceling stops the pending upload or paste. The browser passes an approved image back to the site as a flattened PNG. For a normal upload, the site's regular upload handler may run as soon as you approve.
 

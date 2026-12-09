@@ -95,7 +95,7 @@ async function submitReview(useOriginal) {
       done = false;
     } else {
       done = true;
-      if (!useOriginal && closeRedactor.checked) {
+      if (closeRedactor.checked) {
         window.close();
         return;
       }
