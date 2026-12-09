@@ -20,7 +20,9 @@ ASSETS = {
     "/style.css": ("style.css", "text/css; charset=utf-8"),
     "/editor.js": ("editor.js", "application/javascript; charset=utf-8"),
 }
-APP_FILES = ("app.py", "index.html", "style.css", "editor.js", "README.md")
+FACE_MODEL = "models/face_detection_yunet_2023mar.onnx"
+APP_FILES = ("app.py", "index.html", "style.css", "editor.js", "README.md",
+             FACE_MODEL, "models/YUNET-LICENSE")
 EXTENSION_FILES = (
     "manifest.json.in", "background.js", "intercept.js", "review.css", "review.js", "README.md",
 )
@@ -94,26 +96,47 @@ def detect_faces(image):
     import cv2
     import numpy as np
 
-    gray = cv2.imdecode(np.frombuffer(image, dtype=np.uint8), cv2.IMREAD_GRAYSCALE)
-    if gray is None:
+    photo = cv2.imdecode(np.frombuffer(image, dtype=np.uint8), cv2.IMREAD_COLOR)
+    if photo is None:
         raise ValueError("Could not decode the PNG for face detection.")
-    height, width = gray.shape
-    scale = min(1, 1600 / max(width, height))
-    if scale < 1:
-        size = (max(1, round(width * scale)), max(1, round(height * scale)))
-        gray = cv2.resize(gray, size, interpolation=cv2.INTER_AREA)
+    height, width = photo.shape[:2]
+    long_side = max(width, height)
+    scale = min(1280, max(960, long_side)) / long_side
+    size = (max(1, round(width * scale)), max(1, round(height * scale)))
+    if scale != 1:
+        interpolation = cv2.INTER_AREA if scale < 1 else cv2.INTER_LINEAR
+        photo = cv2.resize(photo, size, interpolation=interpolation)
 
-    classifier = cv2.CascadeClassifier(cv2.data.haarcascades + "haarcascade_frontalface_default.xml")
-    boxes = classifier.detectMultiScale(cv2.equalizeHist(gray), scaleFactor=1.1,
-                                        minNeighbors=5, minSize=(24, 24))
-    scale_x, scale_y = width / gray.shape[1], height / gray.shape[0]
+    threshold = 0.75
+    detector = cv2.FaceDetectorYN.create(str(ROOT / FACE_MODEL), "", size, threshold)
+    boxes, scores = [], []
+    center = (size[0] / 2, size[1] / 2)
+    for angle in (0, -30, 30):
+        rotation = cv2.getRotationMatrix2D(center, angle, 1)
+        view = cv2.warpAffine(photo, rotation, size) if angle else photo
+        inverse = cv2.invertAffineTransform(rotation)
+        _, detected = detector.detect(view)
+        if detected is None:
+            continue
+        for face in detected:
+            x, y, w, h = face[:4]
+            corners = np.array([[(x, y), (x + w, y), (x, y + h), (x + w, y + h)]])
+            projected = cv2.transform(corners, inverse)[0]
+            left, top = projected.min(axis=0)
+            right, bottom = projected.max(axis=0)
+            boxes.append([float(left), float(top), float(right - left), float(bottom - top)])
+            scores.append(float(face[-1]))
+
+    scale_x, scale_y = width / size[0], height / size[1]
     faces = []
-    for x, y, w, h in boxes:
+    for index in cv2.dnn.NMSBoxes(boxes, scores, threshold, 0.3):
+        x, y, w, h = boxes[index]
         left = max(0, math.floor((x - 0.2 * w) * scale_x))
         top = max(0, math.floor((y - 0.3 * h) * scale_y))
         right = min(width, math.ceil((x + 1.2 * w) * scale_x))
         bottom = min(height, math.ceil((y + 1.2 * h) * scale_y))
-        faces.append({"x": left, "y": top, "w": right - left, "h": bottom - top})
+        if right > left and bottom > top:
+            faces.append({"x": left, "y": top, "w": right - left, "h": bottom - top})
     return faces
 
 
@@ -171,7 +194,7 @@ class EditorServer(BaseHTTPRequestHandler):
             try:
                 faces = detect_faces(image)
             except (ImportError, AttributeError):
-                self.reply_json(503, {"error": "Install opencv-python-headless version 4 in the Python app environment for face detection."})
+                self.reply_json(503, {"error": "Install opencv-python-headless version 4.8 or later in the 4.x series in the Python app environment for face detection."})
             except ValueError as error:
                 self.reply_json(422, {"error": str(error)})
             else:

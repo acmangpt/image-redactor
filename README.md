@@ -38,9 +38,13 @@ Open http://127.0.0.1:3000 in a current browser. To use another installed OCR la
 
 1. Choose, drop, or paste a PNG, JPEG, or WebP. The editor accepts images up to 32 MB, 24 megapixels, and 8,192 pixels per side.
 2. Use **Redact form text** to mark recognized words inside outlined form fields. To redact text elsewhere, enter one word or phrase per line in **Additional text to redact**, then scan again. Matching ignores case. You can also drag rectangles over missed text, faces, codes, or other details. Select **Pixelate** before adding regions for a blocky effect. Use solid masks for confidential details. **Mask entire image** covers all pixels.
-3. For automatic face masks, install OpenCV with `python -m pip install "opencv-python-headless<5"` in the Python app’s environment and restart the app. Click **Redact faces**. The scan targets frontal faces. Draw masks over any faces it misses.
+3. For automatic face masks, install OpenCV with `python -m pip install "opencv-python-headless>=4.8,<5"` in the Python app’s environment and restart the app. Click **Redact faces**. The detector scans at several angles. Draw masks over any faces it misses, including small, obscured, or illustrated faces.
 4. Inspect the preview and click **Download redacted PNG**. Share that file with your LLM. The export is a single flattened image with the original dimensions and without the source metadata.
 
 Automatic field detection looks for visible rectangular outlines and may miss borderless or faint inputs. Other outlined regions can sometimes be picked up as fields. OCR can miss handwriting, tiny or low-contrast letters, or languages you haven't configured. Use shorter phrases or manual marks for text that wraps across OCR lines. Faces, barcodes and other graphics require manual marking. Manual editing and export happen in the browser. OCR sends the image to the Python process running the app, which pipes it through Tesseract without saving an image file. Use the loopback address on your own computer for private images. The hosted preview is useful for trying a sample.
 
 Press Ctrl+C in the terminal to stop the app.
+
+## Face detection model
+
+The app bundles OpenCV Zoo’s [YuNet face detector](https://github.com/opencv/opencv_zoo/tree/48b10fa505aeb51fbd127fc60a5c660040e823b7/models/face_detection_yunet) under its [MIT license](models/YUNET-LICENSE). Detection runs in the Python process and works offline.
