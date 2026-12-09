@@ -4,8 +4,8 @@
 
 Extract the ZIP into a folder you can keep in place while the browser uses it.
 
-- **Chrome or Edge 140 or later** — Open `chrome://extensions` or `edge://extensions`, turn on **Developer mode**, and click **Load unpacked**. Choose `chrome-extension`, which contains both `manifest.json` and `review.html`. If you already have a previous copy installed in that browser, disable it first.
-- **Firefox 140 or later** — Open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on**, and choose `firefox-extension/manifest.json`. This unsigned build needs to be loaded again after each Firefox restart. A permanent install in standard Firefox requires a Mozilla-signed build.
+- **Chrome or Edge 140 or later** — Open `chrome://extensions` or `edge://extensions`, turn on **Developer mode**, and click **Load unpacked**. Choose `image-redactor-extension`, which contains both `manifest.json` and `review.html`. If you already have a previous copy installed in that browser, disable it first.
+- **Firefox 140 or later** — Open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on**, and choose `image-redactor-extension/manifest.json`. This unsigned build needs to be loaded again after each Firefox restart. A permanent install in standard Firefox requires a Mozilla-signed build.
 
 The extension needs site access on the pages where it intercepts paste and file selection. Reload open website tabs after installation.
 The downloads permission lets the review window wait for the browser to accept a PNG download before it closes.

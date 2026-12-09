@@ -25,7 +25,10 @@ EXTENSION_FILES = (
 )
 
 
-def build_archive(browser=None):
+EXTENSION_ARCHIVE = "image-redactor-extension.zip"
+
+
+def build_archive(include_extension=False):
     archive = io.BytesIO()
     with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as bundle:
         for filename in APP_FILES:
@@ -34,17 +37,9 @@ def build_archive(browser=None):
         for filename in EXTENSION_FILES:
             bundle.write(ROOT / "browser_extension" / filename,
                          f"image-redactor/browser_extension/{filename}")
-        if browser:
-            folder = "firefox-extension" if browser == "firefox" else "chrome-extension"
-            manifest = json.loads((ROOT / "browser_extension" / "manifest.json.in").read_text())
-            if browser == "firefox":
-                manifest["background"] = {"scripts": ["background.js"]}
-                manifest["browser_specific_settings"] = {"gecko": {
-                    "id": "image-redactor@local.invalid",
-                    "strict_min_version": "140.0",
-                    "data_collection_permissions": {"required": ["none"]},
-                }}
-            bundle.writestr(f"{folder}/manifest.json", json.dumps(manifest, indent=2))
+        if include_extension:
+            folder = "image-redactor-extension"
+            bundle.write(ROOT / "browser_extension" / "manifest.json.in", f"{folder}/manifest.json")
             for filename in EXTENSION_FILES:
                 if filename != "manifest.json.in":
                     bundle.write(ROOT / "browser_extension" / filename, f"{folder}/{filename}")
@@ -118,8 +113,7 @@ class EditorServer(BaseHTTPRequestHandler):
         elif self.path == "/download-source":
             self.respond(200, build_archive(), "application/zip", "image-redactor.zip")
         elif self.path in ("/download-extension", "/download-firefox"):
-            browser = "firefox" if self.path == "/download-firefox" else "chrome-edge"
-            self.respond(200, build_archive(browser), "application/zip", f"image-redactor-{browser}.zip")
+            self.respond(200, build_archive(include_extension=True), "application/zip", EXTENSION_ARCHIVE)
         else:
             self.send_error(404)
 
@@ -160,17 +154,16 @@ class EditorServer(BaseHTTPRequestHandler):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--build-extensions", type=Path, metavar="DIRECTORY",
-                        help="Write both browser extension ZIPs to DIRECTORY and exit")
+                        help="Write the unified browser extension ZIP to DIRECTORY and exit")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=3000)
     parser.add_argument("--language", default="eng", help="Installed Tesseract language, e.g. eng+fra")
     args = parser.parse_args()
     if args.build_extensions:
         args.build_extensions.mkdir(parents=True, exist_ok=True)
-        for browser in ("chrome-edge", "firefox"):
-            archive = args.build_extensions / f"image-redactor-{browser}.zip"
-            archive.write_bytes(build_archive(browser))
-            print(archive)
+        archive = args.build_extensions / EXTENSION_ARCHIVE
+        archive.write_bytes(build_archive(include_extension=True))
+        print(archive)
         raise SystemExit(0)
     if not re.fullmatch(r"[a-zA-Z0-9_]+(?:\+[a-zA-Z0-9_]+)*", args.language):
         parser.error("Provide one or more Tesseract language codes joined by +.")

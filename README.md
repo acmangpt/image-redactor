@@ -4,23 +4,23 @@ Image Redactor masks or blurs sensitive details before you share an image with a
 
 ## Build and install the browser extension
 
-Use Python 3.9 or newer. From the repository root, run:
+Download the ready-to-install ZIP from [GitHub Releases](https://github.com/acmangpt/image-redactor/releases/latest). To build it yourself, use Python 3.9 or newer and run this from the repository root:
 
 ```sh
 python app.py --build-extensions dist
 ```
 
-Extract the ZIP for your browser:
+Extract `image-redactor-extension.zip`. A local build writes it to `dist/`. All three browsers use the extracted `image-redactor-extension` folder.
 
-| Browser | ZIP | Install |
-| --- | --- | --- |
-| Chrome | `dist/image-redactor-chrome-edge.zip` | In `chrome://extensions`, enable **Developer mode** and use **Load unpacked** to select `chrome-extension`. |
-| Edge | `dist/image-redactor-chrome-edge.zip` | In `edge://extensions`, enable **Developer mode** and use **Load unpacked** to select `chrome-extension`. |
-| Firefox | `dist/image-redactor-firefox.zip` | In `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on** and select `firefox-extension/manifest.json`. |
+| Browser | Install |
+| --- | --- |
+| Chrome | Open `chrome://extensions`, enable **Developer mode**, and use **Load unpacked** to select the extension folder. |
+| Edge | Open `edge://extensions`, enable **Developer mode**, and use **Load unpacked** to select the extension folder. |
+| Firefox | Open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on**, and select `manifest.json` inside the extension folder. |
 
 Use desktop browser version 140 or newer. Refresh open website tabs after installing. The unsigned Firefox build needs to be loaded again after each Firefox restart. See the [extension guide](browser_extension/README.md) for the review controls, permissions, and compatibility limits.
 
-The ZIPs share the editor files and the code in `browser_extension/`. The build generates the browser-specific manifest and packages the Python app with each extension.
+The extension uses one manifest with a service worker for Chrome and Edge and a background script for Firefox. The archive also includes the Python app for optional OCR.
 
 ## Run locally
 
