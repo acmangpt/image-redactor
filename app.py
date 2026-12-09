@@ -1,8 +1,9 @@
-"""Serve the image editor and run Tesseract on demand."""
+"""Serve the image editor and run local text and face detection."""
 import argparse
 import csv
 import io
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -89,6 +90,33 @@ def detect_text(image, language, width, height):
     return list(lines.values())
 
 
+def detect_faces(image):
+    import cv2
+    import numpy as np
+
+    gray = cv2.imdecode(np.frombuffer(image, dtype=np.uint8), cv2.IMREAD_GRAYSCALE)
+    if gray is None:
+        raise ValueError("Could not decode the PNG for face detection.")
+    height, width = gray.shape
+    scale = min(1, 1600 / max(width, height))
+    if scale < 1:
+        size = (max(1, round(width * scale)), max(1, round(height * scale)))
+        gray = cv2.resize(gray, size, interpolation=cv2.INTER_AREA)
+
+    classifier = cv2.CascadeClassifier(cv2.data.haarcascades + "haarcascade_frontalface_default.xml")
+    boxes = classifier.detectMultiScale(cv2.equalizeHist(gray), scaleFactor=1.1,
+                                        minNeighbors=5, minSize=(24, 24))
+    scale_x, scale_y = width / gray.shape[1], height / gray.shape[0]
+    faces = []
+    for x, y, w, h in boxes:
+        left = max(0, math.floor((x - 0.2 * w) * scale_x))
+        top = max(0, math.floor((y - 0.3 * h) * scale_y))
+        right = min(width, math.ceil((x + 1.2 * w) * scale_x))
+        bottom = min(height, math.ceil((y + 1.2 * h) * scale_y))
+        faces.append({"x": left, "y": top, "w": right - left, "h": bottom - top})
+    return faces
+
+
 class EditorServer(BaseHTTPRequestHandler):
     def respond(self, code, body, content_type, filename=None):
         self.send_response(code)
@@ -118,18 +146,18 @@ class EditorServer(BaseHTTPRequestHandler):
             self.send_error(404)
 
     def do_POST(self):
-        if self.path != "/detect":
+        if self.path not in ("/detect", "/detect-faces"):
             self.send_error(404)
             return
         if self.headers.get_content_type() != "image/png":
-            self.reply_json(415, {"error": "Send a PNG image for text detection."})
+            self.reply_json(415, {"error": "Send a PNG image for detection."})
             return
         try:
             length = int(self.headers.get("Content-Length", "0"))
         except ValueError:
             length = 0
         if not 24 <= length <= MAX_BYTES:
-            self.reply_json(413, {"error": "Text detection accepts PNGs up to 32 MB."})
+            self.reply_json(413, {"error": "Detection accepts PNGs up to 32 MB."})
             return
         image = self.rfile.read(length)
         if len(image) != length or image[:16] != b"\x89PNG\r\n\x1a\n\x00\x00\x00\x0dIHDR":
@@ -137,7 +165,17 @@ class EditorServer(BaseHTTPRequestHandler):
             return
         width, height = struct.unpack(">II", image[16:24])
         if not width or not height or width * height > MAX_PIXELS:
-            self.reply_json(413, {"error": "Text detection accepts images up to 24 megapixels."})
+            self.reply_json(413, {"error": "Detection accepts images up to 24 megapixels."})
+            return
+        if self.path == "/detect-faces":
+            try:
+                faces = detect_faces(image)
+            except (ImportError, AttributeError):
+                self.reply_json(503, {"error": "Install opencv-python-headless version 4 in the Python app environment for face detection."})
+            except ValueError as error:
+                self.reply_json(422, {"error": str(error)})
+            else:
+                self.reply_json(200, {"faces": faces})
             return
         try:
             lines = detect_text(image, self.server.language, width, height)

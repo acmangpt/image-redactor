@@ -33,7 +33,7 @@ function refresh() {
   canvas.hidden = !loaded;
   $("replace").hidden = !loaded;
   $("detect").disabled = !loaded || !!scan;
-  $("detect").textContent = scan ? "Scanning image…" : "Redact form text";
+  $("detect-faces").disabled = !loaded || !!scan;
   $("cover").disabled = !loaded;
   for (const id of ["undo", "clear", "download"]) {
     $(id).disabled = !batches.length;
@@ -151,6 +151,25 @@ function pngBlob(image) {
   });
 }
 
+async function scanImage(path, controller) {
+  const blob = await pngBlob(original);
+  const base = document.documentElement.dataset.ocrEndpoint || location.href;
+  const response = await fetch(new URL(path, base), {
+    method: "POST",
+    body: blob,
+    signal: controller.signal,
+  });
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.error || "Image detection failed.");
+  return result;
+}
+
+function newRegions(regions) {
+  const key = ({x, y, w, h, style}) => [x, y, w, h, style].join(",");
+  const existing = new Set(batches.flat().map(key));
+  return regions.filter((region) => !existing.has(key(region)));
+}
+
 async function detect() {
   const version = imageVersion;
   const controller = new AbortController();
@@ -161,16 +180,8 @@ async function detect() {
   status("Scanning for form fields and additional text…");
   try {
     if (!scannedLines) {
-      const blob = await pngBlob(original);
-      const endpoint = document.documentElement.dataset.ocrEndpoint || "/detect";
-      const response = await fetch(endpoint, {
-        method: "POST",
-        body: blob,
-        signal: controller.signal,
-      });
-      const result = await response.json();
+      const result = await scanImage("/detect", controller);
       if (version !== imageVersion) return;
-      if (!response.ok) throw new Error(result.error || "Text detection failed.");
       const pixels = source.getImageData(0, 0, original.width, original.height);
       scannedLines = result.lines.map((line) => line.map((word) => ({
         ...word,
@@ -178,10 +189,7 @@ async function detect() {
       })));
     }
     const {selected, unmatched} = matchingWords(scannedLines, phrases);
-    const existing = new Set(batches.flat().map(({x, y, w, h, style}) =>
-      [x, y, w, h, style].join(",")));
-    const regions = selected.map((word) => paddedRegion(word, style))
-      .filter(({x, y, w, h}) => !existing.has([x, y, w, h, style].join(",")));
+    const regions = newRegions(selected.map((word) => paddedRegion(word, style)));
     let message;
     if (regions.length) {
       addRegions(regions);
@@ -196,6 +204,32 @@ async function detect() {
     status(`${message} Review the image and mark anything the scan missed.`);
   } catch (error) {
     if (version === imageVersion) status(error.message || "Text detection failed.", true);
+  } finally {
+    if (scan === controller) {
+      scan = null;
+      refresh();
+    }
+  }
+}
+
+async function redactFaces() {
+  const version = imageVersion;
+  const controller = new AbortController();
+  const style = selectedStyle();
+  scan = controller;
+  refresh();
+  status("Scanning for faces…");
+  try {
+    const {faces} = await scanImage("/detect-faces", controller);
+    if (version !== imageVersion) return;
+    const regions = newRegions(faces.map((face) => ({...face, style})));
+    if (regions.length) addRegions(regions);
+    const message = regions.length
+      ? `Marked ${regions.length} ${regions.length === 1 ? "face" : "faces"}.`
+      : faces.length ? "The detected faces already have marks in this style." : "No faces detected.";
+    status(`${message} Review the image and mark any missed faces by hand.`);
+  } catch (error) {
+    if (version === imageVersion) status(error.message || "Face detection failed.", true);
   } finally {
     if (scan === controller) {
       scan = null;
@@ -398,6 +432,7 @@ $("sample").onclick = () => {
 };
 
 $("detect").onclick = detect;
+$("detect-faces").onclick = redactFaces;
 $("undo").onclick = () => {
   batches.pop();
   refresh();
@@ -444,6 +479,6 @@ $("download").onclick = async () => {
 };
 
 if (["localhost", "127.0.0.1", "[::1]"].includes(location.hostname)) {
-  $("privacy").textContent = "Text detection runs on your computer. Manual editing and PNG export run in this browser.";
+  $("privacy").textContent = "Text and face detection run on your computer. Manual editing and PNG export run in this browser.";
 }
 refresh();

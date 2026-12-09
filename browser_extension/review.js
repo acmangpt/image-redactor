@@ -142,5 +142,5 @@ $("download").onclick = async () => {
 };
 
 document.addEventListener("redactionchange", refreshApproval);
-$("privacy").textContent = "Manual editing stays in this browser. For automatic form-text detection, run the Python app on this computer at 127.0.0.1:3000.";
+$("privacy").textContent = "Manual editing stays in this browser. For automatic text and face detection, run the Python app on this computer at 127.0.0.1:3000.";
 initReview();
