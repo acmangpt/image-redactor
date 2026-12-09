@@ -5,6 +5,8 @@ const canvas = $("canvas");
 const ctx = canvas.getContext("2d", {alpha: false});
 const original = document.createElement("canvas");
 const source = original.getContext("2d", {alpha: false});
+const pixelBuffer = document.createElement("canvas");
+const pixelCtx = pixelBuffer.getContext("2d", {alpha: false});
 const supported = new Set(["image/png", "image/jpeg", "image/webp"]);
 const maxPixels = 24_000_000;
 
@@ -41,19 +43,27 @@ function refresh() {
   document.dispatchEvent(new Event("redactionchange"));
 }
 
+function pixelateRegion(target, x, y, w, h) {
+  const blockSize = Math.max(12, Math.round(Math.min(w, h) / 2.5));
+  const cols = Math.max(1, Math.ceil(w / blockSize));
+  const rows = Math.max(1, Math.ceil(h / blockSize));
+
+  pixelBuffer.width = cols;
+  pixelBuffer.height = rows;
+  pixelCtx.imageSmoothingEnabled = true;
+  pixelCtx.drawImage(original, x, y, w, h, 0, 0, cols, rows);
+
+  target.save();
+  target.imageSmoothingEnabled = false;
+  target.drawImage(pixelBuffer, 0, 0, cols, rows, x, y, w, h);
+  target.restore();
+}
+
 function paint(target, showDrag = false) {
   target.drawImage(original, 0, 0);
   const regions = batches.flat();
   for (const {x, y, w, h, style} of regions) {
-    if (style !== "blur") continue;
-    const radius = Math.max(12, Math.round(Math.min(w, h) / 3));
-    target.save();
-    target.beginPath();
-    target.rect(x, y, w, h);
-    target.clip();
-    target.filter = `blur(${radius}px)`;
-    target.drawImage(original, 0, 0);
-    target.restore();
+    if (style === "pixelate") pixelateRegion(target, x, y, w, h);
   }
   target.fillStyle = "#151522";
   for (const {x, y, w, h, style} of regions) {
@@ -222,8 +232,10 @@ function paddedRegion({x, y, w, h}, style) {
   const padding = Math.max(3, Math.round(h * 0.16));
   const left = Math.max(0, x - padding);
   const top = Math.max(0, y - padding);
-  const right = Math.min(original.width, x + w + padding);
   const bottom = Math.min(original.height, y + h + padding);
+  const step = Math.max(80, Math.round(h * 4));
+  const quantizedWidth = Math.ceil((w + padding * 2) / step) * step;
+  const right = Math.min(original.width, left + quantizedWidth);
   return {x: left, y: top, w: right - left, h: bottom - top, style};
 }
 
@@ -405,7 +417,7 @@ $("cover").onclick = () => {
 document.querySelectorAll('input[name="style"]').forEach((input) => {
   input.onchange = () => {
     $("style-help").textContent = selectedStyle() === "solid" ?
-      "Solid masks replace the covered pixels." : "Blur can leave details recognizable. Use solid masks for sensitive information.";
+      "Solid masks replace the covered pixels." : "Pixelation can leave details recognizable. Use solid masks for sensitive information.";
   };
 });
 
